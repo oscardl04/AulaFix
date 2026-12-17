@@ -1,12 +1,104 @@
 # AulaFix
 
-AulaFix é unha aplicación web en galego para xestionar aulas, equipamentos e incidencias informáticas nun centro educativo. O persoal solicitante rexistra incidencias, o persoal técnico atende as que ten asignadas e a administración mantén o inventario, as contas e as asignacións.
+**Xestión de incidencias informáticas e inventario para centros educativos.**
+
+AulaFix reúne nunha aplicación web en galego as aulas, os equipamentos e os avisos que, doutro xeito, quedarían repartidos entre correos e conversas. O persoal do centro pode rexistrar un problema nun equipamento, consultar o seu estado e seguir as intervencións ata a resolución.
+
+Proxecto final do ciclo de Desenvolvemento de Aplicacións Web (DAW).
+
+[Como funciona](#como-funciona) · [Capturas](#capturas) · [Instalación](#instalación-local) · [Probas](#probas)
+
+![Panel de administración de AulaFix con resumo e incidencias recentes](docs/capturas/09-panel-administracion.png)
+
+## Como funciona
+
+1. **Rexistrar.** O persoal solicitante escolle un equipamento dispoñible, describe o problema e indica a prioridade.
+2. **Asignar.** A administración consulta as incidencias e asigna un ou varios técnicos a cada unha.
+3. **Atender.** O persoal técnico consulta as incidencias que ten asignadas e pode actualizar o seu estado: pendente, en proceso ou resolta.
+4. **Consultar o historial.** As asignacións, os cambios de estado e as observacións quedan rexistrados na incidencia.
+
+| Perfil | Que pode facer |
+| --- | --- |
+| **Solicitante** | Crear incidencias, consultar as propias e engadir observacións. |
+| **Técnico** | Consultar as incidencias asignadas, cambiar o seu estado e documentar as intervencións. |
+| **Administración** | Ver todas as incidencias, xestionar asignacións, aulas, equipamentos e contas, e consultar as estatísticas. |
+
+O catálogo identifica en que aula está cada equipamento e cal é o seu estado técnico. As listaxes permiten buscar ou filtrar os rexistros; o panel de cada perfil resume a actividade á que ten acceso.
+
+## Capturas
+
+As imaxes corresponden á aplicación en funcionamento con **datos ficticios de demostración**.
+
+<details>
+<summary>Acceso e rexistro</summary>
+
+![Formulario de inicio de sesión](docs/capturas/01-acceso.png)
+
+![Formulario de rexistro dunha conta solicitante](docs/capturas/02-rexistro.png)
+
+</details>
+
+<details>
+<summary>Solicitante: panel, nova incidencia e listaxe</summary>
+
+![Panel persoal da solicitante co resumo das súas incidencias](docs/capturas/03-panel-solicitante.png)
+
+![Formulario para asociar unha nova incidencia a un equipamento](docs/capturas/04-nova-incidencia.png)
+
+![Listaxe de incidencias con filtros por título, estado, prioridade, equipamento e datas](docs/capturas/05-listaxe-incidencias.png)
+
+</details>
+
+<details>
+<summary>Técnico: traballo asignado, seguimento e historial</summary>
+
+![Panel técnico co resumo das incidencias asignadas](docs/capturas/06-panel-tecnico.png)
+
+![Detalle dunha incidencia co selector de estado](docs/capturas/07-seguimento-incidencia.png)
+
+![Historial cronolóxico dunha incidencia e formulario de nova observación](docs/capturas/08-historial-incidencia.png)
+
+</details>
+
+<details>
+<summary>Administración: estatísticas, asignacións, inventario e contas</summary>
+
+![Estatísticas de incidencias e equipamentos](docs/capturas/10-estatisticas.png)
+
+![Formulario de asignación de técnicos a unha incidencia](docs/capturas/11-asignacion-tecnica.png)
+
+![Catálogo de aulas e estado de actividade](docs/capturas/12-aulas.png)
+
+![Formulario de edición dunha aula](docs/capturas/13-editar-aula.png)
+
+![Inventario de equipamentos con filtros e accións de xestión](docs/capturas/14-equipamentos.png)
+
+![Formulario de edición dun equipamento](docs/capturas/15-editar-equipamento.png)
+
+![Listaxe administrativa de contas e roles](docs/capturas/16-usuarios.png)
+
+![Formulario de edición dunha conta técnica](docs/capturas/17-editar-usuario.png)
+
+</details>
+
+<details>
+<summary>Vista móbil</summary>
+
+<img src="docs/capturas/18-panel-mobil.png" alt="Panel de solicitante nunha pantalla móbil" width="360">
+
+</details>
 
 ## Tecnoloxías e requisitos
 
-Linux Mint 22.3, PHP 8.3 ou superior, Composer 2, Laravel 13, MySQL 8 e Apache 2.4 para o despregamento. A interface usa Blade, HTML, CSS e JavaScript nativo; non precisa npm nin compilación de recursos.
+| Compoñente | Tecnoloxía |
+| --- | --- |
+| Aplicación | PHP 8.3 ou superior, Laravel 13 e Composer 2 |
+| Base de datos | MySQL 8 |
+| Interface | Blade, CSS e JavaScript nativo, sen npm nin compilación de recursos |
+| Despregamento | Apache 2.4; consulta a [guía de Apache](docs/despregamento-apache.md) |
+| Probas | PHPUnit con SQLite en memoria |
 
-PHP precisa, entre outras, as extensións PDO, PDO MySQL, Mbstring, XML/DOM, cURL, Fileinfo e OpenSSL. Para executar as probas tamén precisa PDO SQLite. Comproba a instalación con `php -v`, `php -m` e, despois de instalar os paquetes PHP do proxecto, `composer check-platform-reqs`. En Apache comproba tamén as extensións do PHP que usa o servidor, non só as da consola.
+Para a aplicación, PHP precisa PDO MySQL, Mbstring, XML/DOM, cURL, Fileinfo e OpenSSL, entre outras extensións. As probas tamén precisan PDO SQLite. Tras instalar as dependencias, comproba o entorno con `composer check-platform-reqs`.
 
 ## Instalación local
 
@@ -59,89 +151,15 @@ php artisan test
 
 A suite usa SQLite en memoria nas probas de base de datos. Non cambies ese destino á base principal. Se precisas repetir o fluxo en MySQL, crea un esquema separado, por exemplo `aulafix_pruebas`, e usa unha conta con permisos só nese esquema. Executa as migracións e abre unha instancia de proba que apunte a ese esquema, sen cambiar as credenciais da aplicación en uso.
 
-## Despregamento local con Apache
-
-Os comandos con `sudo` deste apartado son para executar manualmente. A configuración supón Apache co módulo PHP 8.3 de Linux Mint.
-
-1. Prepara unha copia de despregamento fóra do directorio persoal. Desde a raíz do proxecto, copia só os ficheiros necesarios; quedan fóra as referencias, Git, as probas e o `.env` local:
-
-   ```bash
-   sudo install -d -o "$USER" -g www-data -m 2750 /var/www/aulafix
-   cp -R app artisan composer.json composer.lock config database lang public resources routes .env.example /var/www/aulafix/
-   install -d /var/www/aulafix/bootstrap/cache
-   cp bootstrap/app.php bootstrap/providers.php /var/www/aulafix/bootstrap/
-   cd /var/www/aulafix
-   mkdir -p storage/app/{private,public} storage/framework/{cache/data,sessions,views} storage/logs
-   (umask 077; test -f .env || cp .env.example .env)
-   composer install --no-dev --optimize-autoloader
-   composer check-platform-reqs --no-dev
-   ```
-
-   Edita o `.env` de despregamento e completa as credenciais do MySQL correspondente. Mantén sesións e caché en ficheiros, e a cola síncrona.
-
-   ```dotenv
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_URL=http://aulafix.test
-   APP_LOCALE=gl
-   SESSION_DRIVER=file
-   CACHE_STORE=file
-   QUEUE_CONNECTION=sync
-   ```
-
-   Xera a clave só se aínda non existe. Revisa o destino da base antes de executar `php artisan migrate --force` e crea a conta inicial só se a precisas.
-
-2. Dá ao grupo de Apache acceso de lectura e limita a escritura aos directorios de Laravel que a precisan. Estes comandos usan `setfacl` (paquete do sistema `acl`):
-
-   ```bash
-   cd /var/www/aulafix
-   sudo chgrp -R www-data .
-   chmod -R u=rwX,g=rX,o= .
-   chmod 640 .env
-   sudo setfacl -Rm u:www-data:rwX storage bootstrap/cache
-   sudo find storage bootstrap/cache -type d -exec setfacl -m "d:u:$USER:rwx,d:u:www-data:rwx" {} +
-   ```
-
-   Se modificas o `.env` despois de executar `php artisan config:cache`, volve executar ese comando para actualizar a caché de configuración.
-
-3. Engade esta liña a `/etc/hosts` con `sudoedit /etc/hosts`:
-
-   ```text
-   127.0.0.1 aulafix.test
-   ```
-
-   Crea `/etc/apache2/sites-available/aulafix.conf` con `sudoedit`:
-
-   ```apache
-   <VirtualHost *:80>
-       ServerName aulafix.test
-       DocumentRoot /var/www/aulafix/public
-
-       <Directory /var/www/aulafix/public>
-           Options +FollowSymLinks -Indexes -MultiViews
-           AllowOverride FileInfo Options=Indexes,MultiViews
-           Require local
-           DirectoryIndex index.php
-       </Directory>
-
-       ErrorLog ${APACHE_LOG_DIR}/aulafix-error.log
-       CustomLog ${APACHE_LOG_DIR}/aulafix-access.log combined
-   </VirtualHost>
-   ```
-
-   A raíz pública debe ser sempre `public`, nunca a raíz do proxecto.
-
-4. Activa e comproba o sitio:
-
-   ```bash
-   sudo a2enmod rewrite php8.3
-   sudo a2ensite aulafix.conf
-   sudo apache2ctl configtest
-   sudo systemctl reload apache2
-   ```
-
-   Abre <http://aulafix.test>. Comproba o inicio de sesión e que `/.env`, `/composer.json` e `/referencias/01-acceso.png` devolven un 403 ou un 404. Esta configuración é só para acceso local; para expoñer o sitio fóra do equipo, configura HTTPS e `SESSION_SECURE_COOKIE=true`.
-
 ## Estrutura do proxecto
 
-[Rutas web](./routes/web.php) → [controladores](./app/Http/Controllers) → [modelos Eloquent](./app/Models) e [vistas Blade](./resources/views). O middleware comproba a sesión e o rol; as consultas de incidencias aplican ademais a visibilidade de cada usuario. As migracións crean sete táboas de aplicación. As asignacións péchanse sen borrar o rexistro e os cambios dunha incidencia e o seu historial gárdanse na mesma transacción.
+| Directorio | Responsabilidade |
+| --- | --- |
+| [routes](routes/) | Rutas web e acceso segundo o perfil. |
+| [app/Http/Controllers](app/Http/Controllers/) | Operacións de autenticación, incidencias, inventario e contas. |
+| [app/Models](app/Models/) | Modelos Eloquent e relacións entre os rexistros. |
+| [database](database/) | Migracións e datos ficticios para a demostración. |
+| [resources/views](resources/views/) e [public](public/) | Vistas Blade e recursos da interface. |
+| [tests](tests/) | Probas de autenticación, permisos, catálogo e seguimento de incidencias. |
+
+Cando cambia unha incidencia, AulaFix garda o cambio e o seu evento na mesma transacción. Ao retirar un técnico péchase a asignación, pero consérvase no historial.
