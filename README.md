@@ -2,117 +2,145 @@
 
 AulaFix é unha aplicación web en galego para xestionar aulas, equipamentos e incidencias informáticas nun centro educativo. O persoal solicitante rexistra incidencias, o persoal técnico atende as que ten asignadas e a administración mantén o inventario, as contas e as asignacións.
 
-## Executar con Docker
+## Tecnoloxías e requisitos
 
-O único requisito no equipo é **Docker con Compose v2** (`docker compose version`). O [Dockerfile](./Dockerfile) constrúe Laravel coas dependencias de `composer.lock` sobre PHP 8.5 e Apache 2.4. [Compose](./compose.yaml) arranca MySQL 8.4 LTS nun servizo separado; non é preciso instalar PHP, Composer, Apache, MySQL nin Node no equipo. Apache só serve o directorio [public](./public) e MySQL non publica ningún porto.
+Linux Mint 22.3, PHP 8.3 ou superior, Composer 2, Laravel 13, MySQL 8 e Apache 2.4 para o despregamento. A interface usa Blade, HTML, CSS e JavaScript nativo; non precisa npm nin compilación de recursos.
 
-1. Desde a raíz do proxecto, crea `.env.docker` a partir de [`.env.docker.example`](./.env.docker.example), **só se aínda non existe**. En Bash:
+PHP precisa, entre outras, as extensións PDO, PDO MySQL, Mbstring, XML/DOM, cURL, Fileinfo e OpenSSL. Para executar as probas tamén precisa PDO SQLite. Comproba a instalación con `php -v`, `php -m` e, despois de instalar os paquetes PHP do proxecto, `composer check-platform-reqs`. En Apache comproba tamén as extensións do PHP que usa o servidor, non só as da consola.
+
+## Instalación local
+
+1. Crea a base de datos. Se aínda non existe unha conta MySQL para AulaFix, estes comandos pódense executar nunha sesión de administración de MySQL:
+
+   ```sql
+   CREATE DATABASE IF NOT EXISTS aulafix CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'aulafix'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+   GRANT ALL PRIVILEGES ON aulafix.* TO 'aulafix'@'localhost';
+   ```
+
+   Se a conta xa existe, reutilízaa e non volvas executar `CREATE USER`. Garda o contrasinal xerado nun lugar seguro. Non uses unha conta administradora de MySQL na aplicación.
+
+2. Desde a raíz do proxecto:
 
    ```bash
-   (umask 077; test -e .env.docker || cp .env.docker.example .env.docker)
+   composer install
+   (umask 077; test -f .env || cp .env.example .env)
    ```
 
-   En PowerShell podes usar `Copy-Item .env.docker.example .env.docker` se o ficheiro non existe. Para xerar os tres valores nunha instalación nova, executa:
+   Completa `DB_HOST`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` no teu `.env`. Non engadas este ficheiro ao repositorio. Usa `php artisan key:generate` só se `APP_KEY` aínda está baleira.
 
-   ```sh
-   docker run --rm php:8.5-apache-bookworm php -r "echo 'base64:', base64_encode(random_bytes(32)), PHP_EOL, bin2hex(random_bytes(24)), PHP_EOL, bin2hex(random_bytes(24)), PHP_EOL;"
-   ```
-
-   Copia as tres liñas sen comiñas nos campos `APP_KEY`, `MYSQL_PASSWORD` e `MYSQL_ROOT_PASSWORD`, respectivamente. Nunha migración dunha instalación existente, conserva a súa `APP_KEY`. Non compartas nin subas `.env.docker` ao repositorio: contén segredos. Non fai falta modificar o `.env` previo.
-
-2. Se traes datos existentes, segue primeiro a sección de [migración](#migrar-unha-instalación-existente). Nunha instalación nova:
-
-   ```sh
-   docker compose --env-file .env.docker up -d --build --wait
-   docker compose --env-file .env.docker exec --user www-data app php artisan aulafix:crear-admin
-   ```
-
-   O arranque espera a que MySQL acepte conexións, aplica as migracións pendentes sen cargar datos de demostración e inicia Apache. O comando de administración pide os datos de forma interactiva e non amosa o contrasinal. As contas do formulario público sempre teñen o rol de solicitante.
-
-3. Abre <http://127.0.0.1:8000>. Se ese porto está en uso, cambia `APP_PORT` en `.env.docker` e volve executar `up`; o URL predeterminado usa ese mesmo porto. Se xa fixaches `APP_URL` explicitamente, actualízao tamén. O porto web só se publica na interface local do equipo.
-
-### Estado, actualizacións e persistencia
-
-```sh
-docker compose --env-file .env.docker ps
-docker compose --env-file .env.docker logs --tail=100 app db
-docker compose --env-file .env.docker down
-```
-
-O comando `down` detén a instalación sen borrar a base de datos, os ficheiros da aplicación nin as sesións: gárdanse en volumes de Docker. **Non uses `down -v`** se queres conservar eses datos. Para iniciar de novo ou actualizar o código, repite `up -d --build --wait`; o código cópiase na imaxe, así que os cambios non se cargan ata reconstruíla. Fai unha copia da base antes dunha actualización que inclúa migracións.
-
-Para actualizar tamén as imaxes base dentro das versións configuradas:
-
-```sh
-docker compose --env-file .env.docker pull db
-docker compose --env-file .env.docker build --pull app
-docker compose --env-file .env.docker up -d --wait
-```
-
-MySQL usa os contrasinais de `.env.docker` para crear as contas cando o volume está baleiro. Se necesitas rotalos máis adiante, cambia tamén as contas dentro de MySQL: editar só ese ficheiro non modifica unha base xa inicializada.
-
-## Migrar unha instalación existente
-
-Estes comandos usan Bash (en Windows, por exemplo, WSL). Conserva unha copia de `.env.docker` e do volcado nun lugar seguro. A importación debe facerse nunha instalación Docker nova, co esquema de destino baleiro; non sobre unha base Docker que xa conteña datos.
-
-1. Pon a instalación antiga en mantemento ou detén as escrituras durante o traslado definitivo. Exporta só o esquema da aplicación, sen `--databases`, para poder restauralo en `aulafix`. Usa o cliente MySQL do equipo de orixe e adapta o servidor, o usuario e o nome da base:
+3. Prepara as táboas e crea a primeira conta administradora. O comando de AulaFix pide os datos de forma interactiva e non amosa o contrasinal ao escribilo.
 
    ```bash
-   mkdir -p backups
-   (umask 077; set -o noclobber; mysqldump --single-transaction --no-tablespaces --set-gtid-purged=OFF -h 127.0.0.1 -u USUARIO_ANTIGO -p BASE_ANTIGA > backups/aulafix-orixe.sql)
+   php artisan migrate
+   php artisan aulafix:crear-admin
+   php artisan serve
    ```
 
-2. Mantén en `.env.docker` a mesma `APP_KEY` da instalación antiga. Inicia só MySQL e, unha vez dispoñible, importa o volcado sen pasar polo arranque automático da aplicación:
-
-   ```bash
-   docker compose --env-file .env.docker up -d --wait db
-   docker compose --env-file .env.docker exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql --host=127.0.0.1 --user="$MYSQL_USER" "$MYSQL_DATABASE"' < backups/aulafix-orixe.sql
-   ```
-
-3. Só cando a importación remate sen erros, arranca a aplicación:
-
-   ```sh
-   docker compose --env-file .env.docker up -d --build --wait
-   ```
-
-   Entra cunha conta existente e comproba as aulas, os equipamentos e o historial de incidencias antes de retirar a instalación antiga. Non é preciso volver crear as contas. Se a instancia antiga gardaba ficheiros en `storage/app`, o volcado SQL non os inclúe. Cópiaos ao volume indicando a ruta do despregamento antigo:
-
-   ```bash
-   docker compose --env-file .env.docker cp /ruta/instalacion-antiga/storage/app/. app:/var/www/html/storage/app/
-   docker compose --env-file .env.docker exec --user root app chown -R www-data:www-data storage/app
-   ```
-
-Para facer un volcado posterior da base en Docker:
-
-```bash
-mkdir -p backups
-volcado="backups/aulafix-$(date +%Y%m%d-%H%M%S).sql"
-(umask 077; set -o noclobber; docker compose --env-file .env.docker exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysqldump --host=127.0.0.1 --single-transaction --no-tablespaces --set-gtid-purged=OFF --user="$MYSQL_USER" "$MYSQL_DATABASE"' > "$volcado.partial") && mv -n -- "$volcado.partial" "$volcado"
-```
+   Abre <http://127.0.0.1:8000>. As contas do formulario público sempre teñen o rol de solicitante.
 
 ## Datos de demostración
 
-Nunha instalación Docker de proba (non nunha base real), pódense cargar contas ficticias, aulas, equipamentos e incidencias co historial. Desde Bash, introduce un contrasinal exclusivo para a demo, de 12 a 72 bytes:
+Nunha instalación local co esquema MySQL `aulafix`, podes cargar contas ficticias, aulas, equipamentos e incidencias co historial. Introduce un contrasinal exclusivo para a demo, de 12 a 72 bytes. Non o gardes no repositorio nin reutilices o dunha conta real.
 
 ```bash
-read -rsp 'Contrasinal da demo: ' AULAFIX_DEMO_PASSWORD; printf '\n'
-export AULAFIX_DEMO_PASSWORD
-docker compose --env-file .env.docker run --rm --no-deps --user www-data -e APP_ENV=local -e AULAFIX_DEMO_PASSWORD app php artisan db:seed --class=DemoSeeder
-unset AULAFIX_DEMO_PASSWORD
+read -rsp 'Contrasinal da demo: ' contrasinal_demo; printf '\n'
+AULAFIX_DEMO_PASSWORD="$contrasinal_demo" php artisan db:seed --class=DemoSeeder
+unset contrasinal_demo
 ```
 
-Podes entrar con `admin@demo.aulafix.test`, `tecnico1@demo.aulafix.test` ou `solicitante1@demo.aulafix.test`. Repetir a carga non duplica os datos nin cambia o contrasinal.
+Podes entrar con `admin@demo.aulafix.test`, `tecnico1@demo.aulafix.test` ou `solicitante1@demo.aulafix.test`. Repetir a carga non duplica os datos nin cambia o contrasinal. O panel de administración e as estatísticas son páxinas independentes; cada rol só ve as incidencias ás que ten acceso.
 
 ## Probas
 
-```sh
-docker build --target test -t aulafix-test .
-docker run --rm --network none aulafix-test
+```bash
+php artisan test
 ```
 
-As probas executan Laravel con SQLite en memoria nunha imaxe separada, sen conexión a MySQL e sen usar `.env.docker`. A imaxe web non inclúe PHPUnit nin as dependencias de desenvolvemento.
+A suite usa SQLite en memoria nas probas de base de datos. Non cambies ese destino á base principal. Se precisas repetir o fluxo en MySQL, crea un esquema separado, por exemplo `aulafix_pruebas`, e usa unha conta con permisos só nese esquema. Executa as migracións e abre unha instancia de proba que apunte a ese esquema, sen cambiar as credenciais da aplicación en uso.
 
-O [fluxo de GitHub Actions](./.github/workflows/docker.yml) executa estas probas e comproba o arranque da imaxe web con MySQL en cada cambio subido. Non publica imaxes nin desprega a aplicación.
+## Despregamento local con Apache
+
+Os comandos con `sudo` deste apartado son para executar manualmente. A configuración supón Apache co módulo PHP 8.3 de Linux Mint.
+
+1. Prepara unha copia de despregamento fóra do directorio persoal. Desde a raíz do proxecto, copia só os ficheiros necesarios; quedan fóra as referencias, Git, as probas e o `.env` local:
+
+   ```bash
+   sudo install -d -o "$USER" -g www-data -m 2750 /var/www/aulafix
+   cp -R app artisan composer.json composer.lock config database lang public resources routes .env.example /var/www/aulafix/
+   install -d /var/www/aulafix/bootstrap/cache
+   cp bootstrap/app.php bootstrap/providers.php /var/www/aulafix/bootstrap/
+   cd /var/www/aulafix
+   mkdir -p storage/app/{private,public} storage/framework/{cache/data,sessions,views} storage/logs
+   (umask 077; test -f .env || cp .env.example .env)
+   composer install --no-dev --optimize-autoloader
+   composer check-platform-reqs --no-dev
+   ```
+
+   Edita o `.env` de despregamento e completa as credenciais do MySQL correspondente. Mantén sesións e caché en ficheiros, e a cola síncrona.
+
+   ```dotenv
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=http://aulafix.test
+   APP_LOCALE=gl
+   SESSION_DRIVER=file
+   CACHE_STORE=file
+   QUEUE_CONNECTION=sync
+   ```
+
+   Xera a clave só se aínda non existe. Revisa o destino da base antes de executar `php artisan migrate --force` e crea a conta inicial só se a precisas.
+
+2. Dá ao grupo de Apache acceso de lectura e limita a escritura aos directorios de Laravel que a precisan. Estes comandos usan `setfacl` (paquete do sistema `acl`):
+
+   ```bash
+   cd /var/www/aulafix
+   sudo chgrp -R www-data .
+   chmod -R u=rwX,g=rX,o= .
+   chmod 640 .env
+   sudo setfacl -Rm u:www-data:rwX storage bootstrap/cache
+   sudo find storage bootstrap/cache -type d -exec setfacl -m "d:u:$USER:rwx,d:u:www-data:rwx" {} +
+   ```
+
+   Se modificas o `.env` despois de executar `php artisan config:cache`, volve executar ese comando para actualizar a caché de configuración.
+
+3. Engade esta liña a `/etc/hosts` con `sudoedit /etc/hosts`:
+
+   ```text
+   127.0.0.1 aulafix.test
+   ```
+
+   Crea `/etc/apache2/sites-available/aulafix.conf` con `sudoedit`:
+
+   ```apache
+   <VirtualHost *:80>
+       ServerName aulafix.test
+       DocumentRoot /var/www/aulafix/public
+
+       <Directory /var/www/aulafix/public>
+           Options +FollowSymLinks -Indexes -MultiViews
+           AllowOverride FileInfo Options=Indexes,MultiViews
+           Require local
+           DirectoryIndex index.php
+       </Directory>
+
+       ErrorLog ${APACHE_LOG_DIR}/aulafix-error.log
+       CustomLog ${APACHE_LOG_DIR}/aulafix-access.log combined
+   </VirtualHost>
+   ```
+
+   A raíz pública debe ser sempre `public`, nunca a raíz do proxecto.
+
+4. Activa e comproba o sitio:
+
+   ```bash
+   sudo a2enmod rewrite php8.3
+   sudo a2ensite aulafix.conf
+   sudo apache2ctl configtest
+   sudo systemctl reload apache2
+   ```
+
+   Abre <http://aulafix.test>. Comproba o inicio de sesión e que `/.env`, `/composer.json` e `/referencias/01-acceso.png` devolven un 403 ou un 404. Esta configuración é só para acceso local; para expoñer o sitio fóra do equipo, configura HTTPS e `SESSION_SECURE_COOKIE=true`.
 
 ## Estrutura do proxecto
 
