@@ -20,7 +20,7 @@ class PanelController extends Controller
         $datos = [
             'totalIncidencias' => $incidenciasPorEstado->sum(),
             'incidenciasPorEstado' => $incidenciasPorEstado,
-            'ultimasIncidencias' => (clone $incidencias)
+            'ultimasIncidencias' => $incidencias
                 ->orderByDesc('data_creacion')->orderByDesc('id_incidencia')->limit(5)
                 ->get(['id_incidencia', 'titulo', 'estado', 'prioridade', 'data_creacion']),
         ];
