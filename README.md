@@ -2,9 +2,11 @@
 
 **Xestión de incidencias informáticas e inventario para centros educativos.**
 
-AulaFix reúne nunha aplicación web en galego as aulas, os equipamentos e os avisos que, doutro xeito, quedarían repartidos entre correos e conversas. O persoal do centro pode rexistrar un problema nun equipamento, consultar o seu estado e seguir as intervencións ata a resolución.
+AulaFix é o meu proxecto final do ciclo de Desenvolvemento de Aplicacións Web (DAW). É unha aplicación web en galego pensada para que un centro educativo poida levar nun mesmo sitio o inventario informático e as incidencias dos seus equipamentos.
 
-Proxecto final do ciclo de Desenvolvemento de Aplicacións Web (DAW).
+O persoal do centro pode rexistrar unha avaría, consultar o seu estado e seguir as intervencións ata que se resolva, sen ter que repartir os avisos entre correos e conversas.
+
+[![Probas](https://github.com/oscardl04/AulaFix/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/oscardl04/AulaFix/actions/workflows/tests.yml)
 
 [Como funciona](#como-funciona) · [Capturas](#capturas) · [Instalación](#instalación-local) · [Probas](#probas)
 
@@ -102,6 +104,13 @@ Para a aplicación, PHP precisa PDO MySQL, Mbstring, XML/DOM, cURL, Fileinfo e O
 
 ## Instalación local
 
+Descarga o repositorio e entra no directorio do proxecto:
+
+```bash
+git clone https://github.com/oscardl04/AulaFix.git
+cd AulaFix
+```
+
 1. Crea a base de datos. Se aínda non existe unha conta MySQL para AulaFix, estes comandos pódense executar nunha sesión de administración de MySQL:
 
    ```sql
@@ -148,6 +157,8 @@ Podes entrar con `admin@demo.aulafix.test`, `tecnico1@demo.aulafix.test` ou `sol
 ```bash
 php artisan test
 ```
+
+GitHub Actions tamén executa as probas ao subir cambios a `main` ou abrir unha pull request para esa rama.
 
 A suite usa SQLite en memoria nas probas de base de datos. Non cambies ese destino á base principal. Se precisas repetir o fluxo en MySQL, crea un esquema separado, por exemplo `aulafix_pruebas`, e usa unha conta con permisos só nese esquema. Executa as migracións e abre unha instancia de proba que apunte a ese esquema, sen cambiar as credenciais da aplicación en uso.
 
